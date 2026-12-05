@@ -219,11 +219,13 @@ int aHashFromRgba(List<int> rgba, int w, int h) {
 }
 
 int hamming(int a, int b) {
+  // Unsigned shift: hashes are 64-bit, and an arithmetic >> on a negative
+  // int never reaches 0 (infinite loop).
   var x = a ^ b;
   var n = 0;
   while (x != 0) {
     n += x & 1;
-    x >>= 1;
+    x >>>= 1;
   }
   return n;
 }
