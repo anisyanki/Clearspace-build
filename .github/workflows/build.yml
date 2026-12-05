@@ -26,14 +26,9 @@ jobs:
       - name: Apply android customizations
         run: |
           cp android-custom/app/src/main/kotlin/com/clearspace/clearspace/MainActivity.kt android/app/src/main/kotlin/com/clearspace/clearspace/MainActivity.kt
+          cp android-custom/app/src/main/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           cp -r android-custom/app/src/main/res/* android/app/src/main/res/
-          MANIFEST=android/app/src/main/AndroidManifest.xml
-          sed -i 's/android:label="[^"]*"/android:label="Clearspace"/' $MANIFEST
-          sed -i '/<application/i\    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>\
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>\
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>\
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>' $MANIFEST
-          cat $MANIFEST
+          cat android/app/src/main/AndroidManifest.xml
 
       - name: Get dependencies
         run: flutter pub get
