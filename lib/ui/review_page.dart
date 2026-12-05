@@ -27,6 +27,10 @@ class ReviewPage extends StatelessWidget {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                _quickClean(context, s, sc),
+                _tile(context, s, Icons.chat_outlined, s.t('whatsappMedia'),
+                    '${sc.whatsapp.length} ${s.t('items')} · ${formatBytes(sc.whatsapp.fold(0, (a, e) => a + e.sizeBytes))}',
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => FlatReviewPage(state: state, items: sc.whatsapp, titleKey: 'whatsappMedia')))),
                 _tile(context, s, Icons.copy_all_outlined, s.t('duplicates'),
                     '${sc.exactDupes.length} ${s.t('groups')} · ${formatBytes(sc.exactDupes.fold(0, (a, g) => a + g.reclaimableBytes))} ${s.t('canClear')}',
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => GroupReviewPage(state: state, groups: sc.exactDupes, exact: true)))),
@@ -44,6 +48,54 @@ class ReviewPage extends StatelessWidget {
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => FlatReviewPage(state: state, items: sc.largeFiles, titleKey: 'largeFiles')))),
               ],
             ),
+    );
+  }
+
+  Widget _quickClean(BuildContext context, L10n s, dynamic sc) {
+    final List<DuplicateGroup> groups = sc.exactDupes;
+    final extra = <MediaItem>[];
+    for (final g in groups) {
+      final keep = g.suggestedKeep.id;
+      extra.addAll(g.items.where((e) => e.id != keep));
+    }
+    if (extra.isEmpty) return const SizedBox.shrink();
+    final bytes = extra.fold(0, (a, e) => a + e.sizeBytes);
+    return Card(
+      color: ClearspaceTheme.teal.withValues(alpha: 0.16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(s.t('quickClean'), style: ClearspaceTheme.text(context, s.t('quickClean'), weight: FontWeight.w700, size: 15)),
+          const SizedBox(height: 6),
+          Text(s.t('quickCleanBody'), style: ClearspaceTheme.text(context, s.t('quickCleanBody'), size: 12, color: ClearspaceTheme.graphiteSoft, height: 1.5)),
+          const SizedBox(height: 10),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: ClearspaceTheme.graphite),
+            onPressed: () async {
+              final go = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: Text(s.t('confirmDeleteTitle')),
+                  content: Text(s.t('confirmDelete', {'count': '${extra.length}', 'size': formatBytes(bytes)})),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))),
+                    FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(s.t('delete'))),
+                  ],
+                ),
+              );
+              if (go != true) return;
+              final freed = await state.deleteItems(extra);
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(freed == null
+                      ? s.t('deleteCancelled')
+                      : s.t('deletedMsg', {'count': '${extra.length}', 'size': formatBytes(freed)}))));
+            },
+            child: Text('${s.t('delete')} · ${extra.length} · ${formatBytes(bytes)}',
+                style: const TextStyle(color: Colors.white)),
+          ),
+        ]),
+      ),
     );
   }
 

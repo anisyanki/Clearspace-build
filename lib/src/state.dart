@@ -164,6 +164,7 @@ class AppState extends ChangeNotifier {
     scanner?.screenshots.removeWhere((e) => ids.contains(e.id));
     scanner?.oldDownloads.removeWhere((e) => ids.contains(e.id));
     scanner?.largeFiles.removeWhere((e) => ids.contains(e.id));
+    scanner?.whatsapp.removeWhere((e) => ids.contains(e.id));
     history.insert(0, HistoryEntry(
         DateTime.now().millisecondsSinceEpoch, 'cleanup', freed, items.length));
     if (history.length > 60) history = history.sublist(0, 60);

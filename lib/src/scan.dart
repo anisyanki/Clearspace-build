@@ -14,6 +14,7 @@ class Scanner {
   List<MediaItem> largeFiles = [];
   List<MediaItem> screenshots = [];
   List<MediaItem> oldDownloads = [];
+  List<MediaItem> whatsapp = [];
 
   static const largeThreshold = 50 * 1024 * 1024; // 50 MB
   static const oldDownloadAgeDays = 180;
@@ -46,6 +47,12 @@ class Scanner {
         .where((e) => e.isDownload && e.modifiedMs < cutoff)
         .toList()
       ..sort((a, b) => a.modifiedMs.compareTo(b.modifiedMs));
+    whatsapp = items
+        .where((e) =>
+            e.relativePath.toLowerCase().contains('whatsapp') ||
+            e.bucket.toLowerCase().contains('whatsapp'))
+        .toList()
+      ..sort((a, b) => b.sizeBytes.compareTo(a.sizeBytes));
     largeFiles = items.where((e) => e.sizeBytes >= largeThreshold).toList()
       ..sort((a, b) => b.sizeBytes.compareTo(a.sizeBytes));
 

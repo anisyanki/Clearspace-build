@@ -47,6 +47,8 @@ class HomePage extends StatelessWidget {
             const SizedBox(height: 12),
             _categoriesCard(context, s, r),
             const SizedBox(height: 12),
+            _foldersCard(context, s),
+            const SizedBox(height: 12),
             Text(s.t('calmNote'),
                 style: ClearspaceTheme.text(context, s.t('calmNote'), size: 12, color: ClearspaceTheme.graphiteSoft, height: 1.5)),
             const SizedBox(height: 12),
@@ -224,6 +226,47 @@ class HomePage extends StatelessWidget {
           ),
         ),
       ]),
+    );
+  }
+
+  Widget _foldersCard(BuildContext context, L10n s) {
+    final items = state.scanner?.items ?? const <MediaItem>[];
+    if (items.isEmpty) return const SizedBox.shrink();
+    final by = <String, int>{};
+    for (final e in items) {
+      final k = e.bucket.isNotEmpty
+          ? e.bucket
+          : (e.relativePath.isNotEmpty ? e.relativePath : '?');
+      by[k] = (by[k] ?? 0) + e.sizeBytes;
+    }
+    final top = by.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final maxV = top.first.value == 0 ? 1 : top.first.value;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(s.t('folders'), style: ClearspaceTheme.text(context, s.t('folders'), weight: FontWeight.w700, size: 15)),
+          const SizedBox(height: 10),
+          ...top.take(8).map((e) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(e.key, overflow: TextOverflow.ellipsis, style: ClearspaceTheme.text(context, e.key, size: 13))),
+                    Text(formatBytes(e.value), style: ClearspaceTheme.mono(context, size: 12, color: ClearspaceTheme.graphiteSoft)),
+                  ]),
+                  const SizedBox(height: 3),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: e.value / maxV, minHeight: 5,
+                      backgroundColor: ClearspaceTheme.offWhite,
+                      valueColor: const AlwaysStoppedAnimation(ClearspaceTheme.tealDeep),
+                    ),
+                  ),
+                ]),
+              )),
+        ]),
+      ),
     );
   }
 
