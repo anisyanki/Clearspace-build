@@ -4,6 +4,7 @@ import '../src/l10n.dart';
 import '../src/models.dart';
 import '../src/state.dart';
 import '../src/theme.dart';
+import 'live_preview.dart';
 
 class HomePage extends StatelessWidget {
   final AppState state;
@@ -146,6 +147,7 @@ class HomePage extends StatelessWidget {
           const SizedBox(height: 8),
           Text('${_stageLabel(s, state.scanStage)} — ${state.scanDone}/${state.scanTotal}${state.scanTotal > 0 ? ' (${(100 * state.scanDone / state.scanTotal).round()}%)' : ''}',
               style: ClearspaceTheme.mono(context, size: 12, color: ClearspaceTheme.graphiteSoft)),
+          LivePreview(state: state),
           if (state.scanStage == 'phash')
             TextButton(
               onPressed: () => state.skipSimilarStep(),

@@ -20,6 +20,7 @@ class Scanner {
   static const similarMaxDistance = 6;
   static const similarScanCap = 2000;
   bool cancelSimilar = false;
+  List<MediaItem> currentChunk = [];
 
   Future<ScanReport> run({
     void Function(String stage, int done, int total)? onProgress,
@@ -90,6 +91,7 @@ class Scanner {
       final fp = <String, List<MediaItem>>{};
       for (var i = 0; i < group.length; i += 6) {
         final chunk = group.sublist(i, i + 6 > group.length ? group.length : i + 6);
+        currentChunk = chunk;
         final res = await Future.wait(chunk.map(store.quickFingerprint));
         for (var k = 0; k < chunk.length; k++) {
           final h = res[k];
@@ -127,6 +129,7 @@ class Scanner {
     final hashes = <(MediaItem, int)>[];
     for (var i = 0; i < photos.length && !cancelSimilar; i += 8) {
       final chunk = photos.sublist(i, i + 8 > photos.length ? photos.length : i + 8);
+      currentChunk = chunk;
       final res = await Future.wait(chunk.map(store.perceptualHash));
       for (var k = 0; k < chunk.length; k++) {
         final h = res[k];
