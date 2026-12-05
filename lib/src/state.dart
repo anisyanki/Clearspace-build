@@ -112,6 +112,9 @@ class AppState extends ChangeNotifier {
         scanDone = done;
         scanTotal = total;
         notifyListeners();
+      }, onPartial: (partial) {
+        report = partial;
+        notifyListeners();
       });
     } catch (e) {
       scanning = false;

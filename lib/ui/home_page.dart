@@ -31,11 +31,15 @@ class HomePage extends StatelessWidget {
             _noteCard(context, s.t('limitedNote')),
           if (!state.hasPermission)
             _permissionCard(context, s)
-          else if (state.scanning)
+          else if (state.scanning && r == null)
             _scanCard(context, s)
           else if (r == null)
             _firstScanCard(context, s)
           else ...[
+            if (state.scanning) ...[
+              _scanCard(context, s),
+              const SizedBox(height: 12),
+            ],
             _storageCard(context, s, r),
             const SizedBox(height: 12),
             _reclaimCard(context, s, r),
@@ -48,7 +52,7 @@ class HomePage extends StatelessWidget {
             Row(children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => state.runScan(),
+                  onPressed: state.scanning ? null : () => state.runScan(),
                   icon: const Icon(Icons.refresh_rounded),
                   label: Text(s.t('scanNow'), style: ClearspaceTheme.text(context, s.t('scanNow'), weight: FontWeight.w600)),
                 ),
@@ -140,7 +144,7 @@ class HomePage extends StatelessWidget {
             valueColor: const AlwaysStoppedAnimation(ClearspaceTheme.tealDeep),
           ),
           const SizedBox(height: 8),
-          Text('${_stageLabel(s, state.scanStage)} — ${state.scanDone}/${state.scanTotal}',
+          Text('${_stageLabel(s, state.scanStage)} — ${state.scanDone}/${state.scanTotal}${state.scanTotal > 0 ? ' (${(100 * state.scanDone / state.scanTotal).round()}%)' : ''}',
               style: ClearspaceTheme.mono(context, size: 12, color: ClearspaceTheme.graphiteSoft)),
         ]),
       ),

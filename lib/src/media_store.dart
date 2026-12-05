@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
@@ -72,10 +74,12 @@ class MediaStoreService {
     const pageSize = 200;
     for (var start = 0; start < total; start += pageSize) {
       final assets = await all.getAssetListRange(start: start, end: start + pageSize);
-      for (final a in assets) {
-        out.add(await _toItem(a));
+      // Resolve file sizes 24 at a time instead of one by one.
+      for (var i = 0; i < assets.length; i += 24) {
+        final chunk = assets.sublist(i, i + 24 > assets.length ? assets.length : i + 24);
+        out.addAll(await Future.wait(chunk.map(_toItem)));
+        onProgress?.call(out.length, total);
       }
-      onProgress?.call(out.length, total);
     }
     return out;
   }
@@ -102,14 +106,46 @@ class MediaStoreService {
     );
   }
 
-  /// SHA-256 of the file content, or null if unreadable.
-  Future<String?> contentHash(MediaItem item) async {
+  Future<File?> _file(MediaItem item) async {
     try {
       final asset = await AssetEntity.fromId(item.id);
-      final f = await asset?.originFile;
+      return await asset?.originFile;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Cheap pre-filter: hash of the first and last 64 KB. Different files almost
+  /// never match, so the full hash is only paid for real candidates.
+  Future<String?> quickFingerprint(MediaItem item) async {
+    try {
+      final f = await _file(item);
       if (f == null) return null;
-      final bytes = await f.readAsBytes();
-      return sha256.convert(bytes).toString();
+      final raf = await f.open();
+      try {
+        final len = await raf.length();
+        final head = await raf.read(65536);
+        var tail = Uint8List(0);
+        if (len > 131072) {
+          await raf.setPosition(len - 65536);
+          tail = await raf.read(65536);
+        }
+        return sha256.convert([...head, ...tail]).toString();
+      } finally {
+        await raf.close();
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Full SHA-256, streamed from disk in a background isolate.
+  Future<String?> contentHash(MediaItem item) async {
+    try {
+      final f = await _file(item);
+      if (f == null) return null;
+      final path = f.path;
+      return await _hashFileIso(path);
     } catch (_) {
       return null;
     }
@@ -120,8 +156,8 @@ class MediaStoreService {
     try {
       final asset = await AssetEntity.fromId(item.id);
       final thumb = await asset?.thumbnailDataWithSize(
-        const ThumbnailSize(64, 64),
-        quality: 80,
+        const ThumbnailSize(24, 24),
+        quality: 60,
       );
       if (thumb == null) return null;
       final decoded = img.decodeImage(thumb);
@@ -157,3 +193,8 @@ class MediaStoreService {
     }
   }
 }
+
+Future<String> _hashFileIso(String path) => Isolate.run(() async {
+      final d = await sha256.bind(File(path).openRead()).first;
+      return d.toString();
+    });

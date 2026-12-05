@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'models.dart';
 import 'media_store.dart';
 
@@ -17,10 +18,11 @@ class Scanner {
   static const largeThreshold = 50 * 1024 * 1024; // 50 MB
   static const oldDownloadAgeDays = 180;
   static const similarMaxDistance = 6;
-  static const similarScanCap = 5000;
+  static const similarScanCap = 3000;
 
   Future<ScanReport> run({
     void Function(String stage, int done, int total)? onProgress,
+    void Function(ScanReport partial)? onPartial,
   }) async {
     final stats = await store.storageStats();
     items = await store.fetchAllMedia(
@@ -37,6 +39,31 @@ class Scanner {
     largeFiles = items.where((e) => e.sizeBytes >= largeThreshold).toList()
       ..sort((a, b) => b.sizeBytes.compareTo(a.sizeBytes));
 
+    final photoItems0 = items.where((e) => !e.isVideo).toList();
+    final videoItems0 = items.where((e) => e.isVideo).toList();
+    ScanReport build() => ScanReport(
+          scannedAt: DateTime.now().millisecondsSinceEpoch,
+          totalBytes: stats.total,
+          freeBytes: stats.free,
+          photoCount: photoItems0.length,
+          videoCount: videoItems0.length,
+          photoBytes: photoItems0.fold(0, (a, e) => a + e.sizeBytes),
+          videoBytes: videoItems0.fold(0, (a, e) => a + e.sizeBytes),
+          screenshotCount: screenshots.length,
+          screenshotBytes: screenshots.fold(0, (a, e) => a + e.sizeBytes),
+          downloadCount: oldDownloads.length,
+          downloadBytes: oldDownloads.fold(0, (a, e) => a + e.sizeBytes),
+          exactDupeGroups: exactDupes.length,
+          exactDupeBytes: exactDupes.fold(0, (a, g) => a + g.reclaimableBytes),
+          similarGroups: similarPhotos.length,
+          similarBytes: similarPhotos.fold(0, (a, g) => a + g.reclaimableBytes),
+          largeFileCount: largeFiles.length,
+          largeFileBytes: largeFiles.fold(0, (a, e) => a + e.sizeBytes),
+        );
+    exactDupes = [];
+    similarPhotos = [];
+    onPartial?.call(build()); // quick wins are visible right away
+
     // Exact duplicates: only hash files that share size AND media kind.
     exactDupes = [];
     final byKey = <String, List<MediaItem>>{};
@@ -50,18 +77,32 @@ class Scanner {
     final totalCandidates =
         candidates.fold(0, (a, g) => a + g.length);
     for (final group in candidates) {
-      final byHash = <String, List<MediaItem>>{};
-      for (final e in group) {
-        final h = await store.contentHash(e);
-        if (h != null) (byHash[h] ??= []).add(e);
-        done++;
-        if (done % 10 == 0) onProgress?.call('hash', done, totalCandidates);
-      }
-      byHash.forEach((hash, members) {
-        if (members.length > 1) {
-          exactDupes.add(DuplicateGroup(items: members, exact: true, key: hash));
+      // Step 1: cheap head+tail fingerprint, 6 files at a time.
+      final fp = <String, List<MediaItem>>{};
+      for (var i = 0; i < group.length; i += 6) {
+        final chunk = group.sublist(i, i + 6 > group.length ? group.length : i + 6);
+        final res = await Future.wait(chunk.map(store.quickFingerprint));
+        for (var k = 0; k < chunk.length; k++) {
+          final h = res[k];
+          if (h != null) (fp[h] ??= []).add(chunk[k]);
         }
-      });
+        done += chunk.length;
+        onProgress?.call('hash', done, totalCandidates);
+      }
+      // Step 2: full hash (background isolate) only where fingerprints match.
+      for (final cand in fp.values.where((g) => g.length > 1)) {
+        final byHash = <String, List<MediaItem>>{};
+        final res = await Future.wait(cand.map(store.contentHash));
+        for (var k = 0; k < cand.length; k++) {
+          final h = res[k];
+          if (h != null) (byHash[h] ??= []).add(cand[k]);
+        }
+        byHash.forEach((hash, members) {
+          if (members.length > 1) {
+            exactDupes.add(DuplicateGroup(items: members, exact: true, key: hash));
+          }
+        });
+      }
     }
     exactDupes.sort((a, b) => b.reclaimableBytes.compareTo(a.reclaimableBytes));
 
@@ -75,22 +116,19 @@ class Scanner {
         .take(5000)
         .toList();
     final hashes = <(MediaItem, int)>[];
-    for (var i = 0; i < photos.length; i++) {
-      final h = await store.perceptualHash(photos[i]);
-      if (h != null) hashes.add((photos[i], h));
-      if (i % 25 == 0) onProgress?.call('phash', i, photos.length);
-    }
-    // Union-find over close hashes.
-    final parent = List<int>.generate(hashes.length, (i) => i);
-    int find(int i) => parent[i] == i ? i : (parent[i] = find(parent[i]));
-    for (var i = 0; i < hashes.length; i++) {
-      for (var j = i + 1; j < hashes.length; j++) {
-        if (hamming(hashes[i].$2, hashes[j].$2) <= similarMaxDistance) {
-          final ri = find(i), rj = find(j);
-          if (ri != rj) parent[ri] = rj;
-        }
+    for (var i = 0; i < photos.length; i += 8) {
+      final chunk = photos.sublist(i, i + 8 > photos.length ? photos.length : i + 8);
+      final res = await Future.wait(chunk.map(store.perceptualHash));
+      for (var k = 0; k < chunk.length; k++) {
+        final h = res[k];
+        if (h != null) hashes.add((chunk[k], h));
       }
+      onProgress?.call('phash', i + chunk.length, photos.length);
     }
+    // Union-find over close hashes, in a background isolate.
+    final raw = hashes.map((e) => e.$2).toList();
+    final parent = await _clusterIso(raw, similarMaxDistance);
+    int find(int i) => parent[i] == i ? i : (parent[i] = find(parent[i]));
     final clusters = <int, List<MediaItem>>{};
     for (var i = 0; i < hashes.length; i++) {
       (clusters[find(i)] ??= []).add(hashes[i].$1);
@@ -101,26 +139,31 @@ class Scanner {
         .toList()
       ..sort((a, b) => b.reclaimableBytes.compareTo(a.reclaimableBytes));
 
-    final photoItems = items.where((e) => !e.isVideo).toList();
-    final videoItems = items.where((e) => e.isVideo).toList();
-    return ScanReport(
-      scannedAt: DateTime.now().millisecondsSinceEpoch,
-      totalBytes: stats.total,
-      freeBytes: stats.free,
-      photoCount: photoItems.length,
-      videoCount: videoItems.length,
-      photoBytes: photoItems.fold(0, (a, e) => a + e.sizeBytes),
-      videoBytes: videoItems.fold(0, (a, e) => a + e.sizeBytes),
-      screenshotCount: screenshots.length,
-      screenshotBytes: screenshots.fold(0, (a, e) => a + e.sizeBytes),
-      downloadCount: oldDownloads.length,
-      downloadBytes: oldDownloads.fold(0, (a, e) => a + e.sizeBytes),
-      exactDupeGroups: exactDupes.length,
-      exactDupeBytes: exactDupes.fold(0, (a, g) => a + g.reclaimableBytes),
-      similarGroups: similarPhotos.length,
-      similarBytes: similarPhotos.fold(0, (a, g) => a + g.reclaimableBytes),
-      largeFileCount: largeFiles.length,
-      largeFileBytes: largeFiles.fold(0, (a, e) => a + e.sizeBytes),
-    );
+    return build();
   }
 }
+
+/// Union-find clustering of 64-bit hashes within [maxDist] bits.
+List<int> _cluster(List<int> hashes, int maxDist) {
+  final parent = List<int>.generate(hashes.length, (i) => i);
+  int find(int i) {
+    while (parent[i] != i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  }
+
+  for (var i = 0; i < hashes.length; i++) {
+    for (var j = i + 1; j < hashes.length; j++) {
+      if (hamming(hashes[i], hashes[j]) <= maxDist) {
+        final ri = find(i), rj = find(j);
+        if (ri != rj) parent[ri] = rj;
+      }
+    }
+  }
+  return List<int>.generate(hashes.length, find);
+}
+
+Future<List<int>> _clusterIso(List<int> hashes, int maxDist) =>
+    Isolate.run(() => _cluster(hashes, maxDist));
