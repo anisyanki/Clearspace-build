@@ -144,6 +144,7 @@ const Map<String, Map<String, String>> _strings = {
   'quickCleanBody': {'en': 'Remove every extra copy and keep the newest of each. Android asks you to confirm before anything is deleted.', 'ar': 'احذف كل نسخة زائدة مع الاحتفاظ بالأحدث من كل مجموعة. سيطلب أندرويد تأكيدك قبل حذف أي شيء.', 'fr': 'Supprime chaque copie en trop en gardant la plus récente. Android demande confirmation avant toute suppression.'},
   'trend': {'en': 'Media size over time', 'ar': 'حجم الوسائط عبر الزمن', 'fr': 'Taille des médias dans le temps'},
   'trendHint': {'en': 'Based on your scans. Scan again later to see the trend.', 'ar': 'اعتمادًا على عمليات الفحص. افحص لاحقًا لرؤية الاتجاه.', 'fr': 'Basé sur vos analyses. Relancez plus tard pour voir la tendance.'},
+  'scanDone': {'en': 'Scan complete in {sec}s. {groups} duplicate groups found. Open Review to clean up.', 'ar': 'اكتمل الفحص خلال {sec} ثانية. وُجدت {groups} مجموعات مكررة. افتح المراجعة للتنظيف.', 'fr': 'Analyse terminée en {sec}s. {groups} groupes de doublons trouvés. Ouvrez Révision pour nettoyer.'},
   'langAuto': {'en': 'System default', 'ar': 'لغة النظام', 'fr': 'Langue du système'},
   'langEn': {'en': 'English', 'ar': 'الإنجليزية', 'fr': 'Anglais'},
   'langAr': {'en': 'Arabic', 'ar': 'العربية', 'fr': 'Arabe'},

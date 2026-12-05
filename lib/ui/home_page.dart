@@ -41,6 +41,10 @@ class HomePage extends StatelessWidget {
               _scanCard(context, s),
               const SizedBox(height: 12),
             ],
+            if (!state.scanning && state.scanSeconds != null) ...[
+              _doneBanner(context, s, r),
+              const SizedBox(height: 12),
+            ],
             _storageCard(context, s, r),
             const SizedBox(height: 12),
             _reclaimCard(context, s, r),
@@ -74,6 +78,25 @@ class HomePage extends StatelessWidget {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
     String two(int v) => v.toString().padLeft(2, '0');
     return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
+  }
+
+  Widget _doneBanner(BuildContext context, L10n s, ScanReport r) {
+    final msg = s.t('scanDone', {
+      'sec': '${state.scanSeconds}',
+      'groups': '${r.exactDupeGroups + r.similarGroups}',
+    });
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: ClearspaceTheme.graphite,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(children: [
+        const Icon(Icons.check_circle_outline, color: Colors.white),
+        const SizedBox(width: 10),
+        Expanded(child: Text(msg, style: ClearspaceTheme.text(context, msg, size: 13, color: Colors.white, weight: FontWeight.w600))),
+      ]),
+    );
   }
 
   Widget _noteCard(BuildContext context, String msg) => Card(

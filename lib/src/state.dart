@@ -29,6 +29,8 @@ class AppState extends ChangeNotifier {
   bool hasPermission = false;
   bool loaded = false;
   String? scanError;
+  int? scanSeconds;
+  DateTime? _scanStart;
   String? permissionNote;
   bool onboarded = false;
   String localeCode = '';
@@ -105,6 +107,8 @@ class AppState extends ChangeNotifier {
       }
     }
     scanning = true;
+    scanSeconds = null;
+    _scanStart = DateTime.now();
     scanStage = 'list';
     scanDone = 0;
     scanTotal = 0;
@@ -129,6 +133,7 @@ class AppState extends ChangeNotifier {
     }
     report = rep;
     scanning = false;
+    scanSeconds = DateTime.now().difference(_scanStart ?? DateTime.now()).inSeconds;
     history.insert(0, HistoryEntry(rep.scannedAt, 'scan', rep.mediaBytes, rep.photoCount + rep.videoCount));
     if (history.length > 60) history = history.sublist(0, 60);
     await _saveHistory();
