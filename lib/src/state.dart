@@ -28,6 +28,8 @@ class AppState extends ChangeNotifier {
   int scanTotal = 0;
   bool hasPermission = false;
   bool loaded = false;
+  String? scanError;
+  String? permissionNote;
   bool onboarded = false;
   String localeCode = '';
   List<HistoryEntry> history = [];
@@ -68,8 +70,15 @@ class AppState extends ChangeNotifier {
   }
 
   Future<bool> requestPermission() async {
-    final p = await store.requestPermission();
-    hasPermission = p == PermissionState.authorized || p == PermissionState.limited;
+    try {
+      final p = await store.requestPermission();
+      hasPermission = p == PermissionState.authorized || p == PermissionState.limited;
+      permissionNote = hasPermission ? null : 'denied';
+      if (p == PermissionState.limited) permissionNote = 'limited';
+    } catch (e) {
+      hasPermission = false;
+      permissionNote = 'error: $e';
+    }
     notifyListeners();
     return hasPermission;
   }
@@ -81,18 +90,35 @@ class AppState extends ChangeNotifier {
 
   Future<void> runScan() async {
     if (scanning) return;
+    scanError = null;
+    if (!hasPermission) {
+      await requestPermission();
+      if (!hasPermission) {
+        scanError = permissionNote ?? 'denied';
+        notifyListeners();
+        return;
+      }
+    }
     scanning = true;
     scanStage = 'list';
     scanDone = 0;
     scanTotal = 0;
     notifyListeners();
     scanner = Scanner(store);
-    final rep = await scanner!.run(onProgress: (stage, done, total) {
-      scanStage = stage;
-      scanDone = done;
-      scanTotal = total;
+    ScanReport rep;
+    try {
+      rep = await scanner!.run(onProgress: (stage, done, total) {
+        scanStage = stage;
+        scanDone = done;
+        scanTotal = total;
+        notifyListeners();
+      });
+    } catch (e) {
+      scanning = false;
+      scanError = 'error: $e';
       notifyListeners();
-    });
+      return;
+    }
     report = rep;
     scanning = false;
     history.insert(0, HistoryEntry(rep.scannedAt, 'scan', rep.mediaBytes, rep.photoCount + rep.videoCount));

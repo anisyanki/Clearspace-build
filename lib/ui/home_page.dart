@@ -26,6 +26,9 @@ class HomePage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
         children: [
+          if (state.scanError != null) _errorCard(context, s),
+          if (state.permissionNote == 'limited' && state.hasPermission)
+            _noteCard(context, s.t('limitedNote')),
           if (!state.hasPermission)
             _permissionCard(context, s)
           else if (state.scanning)
@@ -64,6 +67,34 @@ class HomePage extends StatelessWidget {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
     String two(int v) => v.toString().padLeft(2, '0');
     return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
+  }
+
+  Widget _noteCard(BuildContext context, String msg) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Text(msg, style: ClearspaceTheme.text(context, msg, size: 13, height: 1.5)),
+        ),
+      );
+
+  Widget _errorCard(BuildContext context, L10n s) {
+    final e = state.scanError!;
+    final msg = e.startsWith('error:')
+        ? '${s.t('scanFailed')}\n${e.substring(6).trim()}'
+        : s.t('permDenied');
+    return Card(
+      color: const Color(0xFFFBE9E7),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(msg, style: ClearspaceTheme.text(context, msg, size: 13, height: 1.5)),
+          const SizedBox(height: 8),
+          Row(children: [
+            TextButton(onPressed: () => state.runScan(), child: Text(s.t('retry'))),
+            TextButton(onPressed: () => openAppSettings(), child: Text(s.t('openSettings'))),
+          ]),
+        ]),
+      ),
+    );
   }
 
   Widget _permissionCard(BuildContext context, L10n s) {

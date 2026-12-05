@@ -60,9 +60,9 @@ class MediaStoreService {
   }
 
   Future<MediaItem> _toItem(AssetEntity a) async {
-    final f = await a.originFile;
     var size = 0;
     try {
+      final f = await a.originFile;
       size = (await f?.length()) ?? 0;
     } catch (_) {}
     return MediaItem(
