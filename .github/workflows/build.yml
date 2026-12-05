@@ -1,0 +1,61 @@
+name: build-apk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Generate Android scaffolding
+        run: |
+          mv lib lib_src && mv test test_src
+          flutter create . --org com.clearspace --project-name clearspace
+          rm -rf lib test
+          mv lib_src lib && mv test_src test
+          rm -f test/widget_test.dart
+
+      - name: Apply android customizations
+        run: |
+          cp android-custom/app/src/main/kotlin/com/clearspace/clearspace/MainActivity.kt android/app/src/main/kotlin/com/clearspace/clearspace/MainActivity.kt
+          cp -r android-custom/app/src/main/res/* android/app/src/main/res/
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="Clearspace"/' $MANIFEST
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>\
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>\
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>\
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>' $MANIFEST
+          cat $MANIFEST
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Unit tests
+        run: flutter test
+
+      - name: Build APK (debug)
+        run: flutter build apk --debug --split-per-abi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clearspace-debug-apks
+          path: build/app/outputs/flutter-apk/*.apk
+
+      - name: Create prerelease
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0-debug
+          name: Clearspace v0.1.0 (debug)
+          prerelease: true
+          files: build/app/outputs/flutter-apk/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
