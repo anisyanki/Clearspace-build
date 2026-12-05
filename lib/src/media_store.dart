@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart' as ph;
 import 'package:photo_manager/photo_manager.dart';
 import 'package:crypto/crypto.dart';
 import 'package:image/image.dart' as img;
@@ -23,11 +24,31 @@ class MediaStoreService {
     return (total: 0, free: 0);
   }
 
-  Future<PermissionState> requestPermission() =>
-      PhotoManager.requestPermissionExtend();
+  /// Triggers the Android system prompt (READ_MEDIA_IMAGES/VIDEO on 13+,
+  /// READ_EXTERNAL_STORAGE below), then confirms through photo_manager.
+  Future<PermissionState> requestPermission() async {
+    try {
+      await [ph.Permission.photos, ph.Permission.videos].request();
+      await ph.Permission.storage.request();
+    } catch (_) {}
+    return PhotoManager.requestPermissionExtend(
+      requestOption: const PermissionRequestOption(
+        androidPermission:
+            AndroidPermission(type: RequestType.common, mediaLocation: false),
+      ),
+    );
+  }
 
-  Future<bool> hasPermission() async =>
-      _ok(await PhotoManager.requestPermissionExtend());
+  /// Silent check: never shows a prompt.
+  Future<bool> hasPermission() async {
+    try {
+      final a = await ph.Permission.photos.status;
+      final b = await ph.Permission.storage.status;
+      return a.isGranted || a.isLimited || b.isGranted;
+    } catch (_) {
+      return false;
+    }
+  }
 
   static bool _ok(PermissionState p) =>
       p == PermissionState.authorized || p == PermissionState.limited;
