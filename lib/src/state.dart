@@ -1,3 +1,4 @@
+import 'package:photo_manager/photo_manager.dart' show PermissionState;
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -68,7 +69,7 @@ class AppState extends ChangeNotifier {
 
   Future<bool> requestPermission() async {
     final p = await store.requestPermission();
-    hasPermission = p.hasAccess;
+    hasPermission = p == PermissionState.authorized || p == PermissionState.limited;
     notifyListeners();
     return hasPermission;
   }
