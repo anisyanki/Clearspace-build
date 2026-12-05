@@ -42,6 +42,13 @@ jobs:
       - name: Build APK (debug)
         run: flutter build apk --debug --split-per-abi
 
+      - name: Verify permissions in built APK
+        run: |
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt | sort | tail -1)
+          $AAPT dump permissions build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk | tee perms.txt
+          grep -q READ_MEDIA_IMAGES perms.txt
+          grep -q READ_MEDIA_VIDEO perms.txt
+
       - uses: actions/upload-artifact@v4
         with:
           name: clearspace-debug-apks
