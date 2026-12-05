@@ -95,7 +95,7 @@ class HomePage extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(msg, style: ClearspaceTheme.text(context, msg, size: 13, height: 1.5)),
           const SizedBox(height: 8),
-          Row(children: [
+          Wrap(children: [
             TextButton(onPressed: () => state.runScan(), child: Text(s.t('retry'))),
             TextButton(onPressed: () => openAppSettings(), child: Text(s.t('openSettings'))),
           ]),
@@ -117,13 +117,12 @@ class HomePage extends StatelessWidget {
           Text(s.t('needPermissionBody'),
               style: ClearspaceTheme.text(context, s.t('needPermissionBody'), color: ClearspaceTheme.graphiteSoft, height: 1.5)),
           const SizedBox(height: 16),
-          Row(children: [
+          Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: ClearspaceTheme.graphite),
               onPressed: () => state.requestPermission(),
               child: Text(s.t('grantAccess'), style: ClearspaceTheme.text(context, s.t('grantAccess'), color: Colors.white)),
             ),
-            const SizedBox(width: 8),
             TextButton(
               onPressed: () => openAppSettings(),
               child: Text(s.t('openSettings'), style: ClearspaceTheme.text(context, s.t('openSettings'), color: ClearspaceTheme.tealDeep)),

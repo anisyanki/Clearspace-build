@@ -36,7 +36,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    localeCode = prefs.getString('localeCode') ?? '';
+    localeCode = prefs.getString('localeCode') ?? 'ar';
     onboarded = prefs.getBool('onboarded') ?? false;
     final histRaw = prefs.getString('history');
     if (histRaw != null) {

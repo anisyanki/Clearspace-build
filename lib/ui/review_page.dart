@@ -211,15 +211,13 @@ class _GroupReviewPageState extends State<GroupReviewPage> {
       padding: const EdgeInsets.all(12),
       decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 8)]),
       child: SafeArea(
-        child: Row(children: [
+        child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
           if (onSkip != null)
             TextButton(
               onPressed: onSkip,
               child: Text(s.t('nextGroup'), style: ClearspaceTheme.text(context, s.t('nextGroup'), size: 13, color: ClearspaceTheme.graphiteSoft)),
             ),
-          const Spacer(),
           Text('${sel.length} ${s.t('selected')}', style: ClearspaceTheme.text(context, '0', size: 12, color: ClearspaceTheme.graphiteSoft)),
-          const SizedBox(width: 12),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: ClearspaceTheme.graphite),
             onPressed: sel.isEmpty ? null : () => _confirmAndDelete(context, s, sel, onDone),
@@ -338,9 +336,8 @@ class _FlatReviewPageState extends State<FlatReviewPage> {
       padding: const EdgeInsets.all(12),
       decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 8)]),
       child: SafeArea(
-        child: Row(children: [
+        child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
           Text('${sel.length} ${s.t('selected')}', style: ClearspaceTheme.text(context, '0', size: 12, color: ClearspaceTheme.graphiteSoft)),
-          const Spacer(),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: ClearspaceTheme.graphite),
             onPressed: sel.isEmpty ? null : () => _confirmAndDelete(context, s, sel),
