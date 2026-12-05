@@ -68,7 +68,7 @@ class AppState extends ChangeNotifier {
 
   Future<bool> requestPermission() async {
     final p = await store.requestPermission();
-    hasPermission = p.isAuth;
+    hasPermission = p.hasAccess;
     notifyListeners();
     return hasPermission;
   }

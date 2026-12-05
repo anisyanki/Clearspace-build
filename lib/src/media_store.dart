@@ -27,7 +27,7 @@ class MediaStoreService {
       PhotoManager.requestPermissionExtend();
 
   Future<bool> hasPermission() async =>
-      (await PhotoManager.requestPermissionExtend()).isAuth;
+      (await PhotoManager.requestPermissionExtend()).hasAccess;
 
   /// All images and videos, newest first, paged to stay fast on big libraries.
   Future<List<MediaItem>> fetchAllMedia({
