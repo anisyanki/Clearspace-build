@@ -18,13 +18,22 @@ class Scanner {
   static const largeThreshold = 50 * 1024 * 1024; // 50 MB
   static const oldDownloadAgeDays = 180;
   static const similarMaxDistance = 6;
-  static const similarScanCap = 3000;
+  static const similarScanCap = 2000;
+  bool cancelSimilar = false;
 
   Future<ScanReport> run({
     void Function(String stage, int done, int total)? onProgress,
     void Function(ScanReport partial)? onPartial,
   }) async {
     final stats = await store.storageStats();
+    // Dashboard numbers show immediately, before any listing or hashing.
+    onPartial?.call(ScanReport(
+      scannedAt: DateTime.now().millisecondsSinceEpoch,
+      totalBytes: stats.total, freeBytes: stats.free,
+      photoCount: 0, videoCount: 0, photoBytes: 0, videoBytes: 0,
+      screenshotCount: 0, screenshotBytes: 0, downloadCount: 0, downloadBytes: 0,
+      exactDupeGroups: 0, exactDupeBytes: 0, similarGroups: 0, similarBytes: 0,
+      largeFileCount: 0, largeFileBytes: 0));
     items = await store.fetchAllMedia(
       onProgress: (d, t) => onProgress?.call('list', d, t),
     );
@@ -113,10 +122,10 @@ class Scanner {
     // Exact-duplicate detection above is not capped.
     final photos = items
         .where((e) => !e.isVideo && !exactIds.contains(e.id) && e.sizeBytes > 0)
-        .take(5000)
+        .take(similarScanCap)
         .toList();
     final hashes = <(MediaItem, int)>[];
-    for (var i = 0; i < photos.length; i += 8) {
+    for (var i = 0; i < photos.length && !cancelSimilar; i += 8) {
       final chunk = photos.sublist(i, i + 8 > photos.length ? photos.length : i + 8);
       final res = await Future.wait(chunk.map(store.perceptualHash));
       for (var k = 0; k < chunk.length; k++) {

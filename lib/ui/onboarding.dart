@@ -27,14 +27,24 @@ class _OnboardingState extends State<Onboarding> {
       body: SafeArea(
         child: Column(
           children: [
-            Align(
-              alignment: AlignmentDirectional.topEnd,
-              child: TextButton(
+            Row(children: [
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.language_rounded, color: ClearspaceTheme.graphite),
+                onSelected: (v) => widget.state.setLocaleCode(v),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'ar', child: Text('العربية')),
+                  PopupMenuItem(value: 'fr', child: Text('Français')),
+                  PopupMenuItem(value: 'en', child: Text('English')),
+                  PopupMenuItem(value: '', child: Text('Auto')),
+                ],
+              ),
+              const Spacer(),
+              TextButton(
                 onPressed: () => widget.state.setOnboarded(),
                 child: Text(s.t('skip'),
                     style: ClearspaceTheme.text(context, s.t('skip'), color: ClearspaceTheme.graphiteSoft)),
               ),
-            ),
+            ]),
             Expanded(
               child: PageView.builder(
                 controller: controller,

@@ -146,6 +146,11 @@ class HomePage extends StatelessWidget {
           const SizedBox(height: 8),
           Text('${_stageLabel(s, state.scanStage)} — ${state.scanDone}/${state.scanTotal}${state.scanTotal > 0 ? ' (${(100 * state.scanDone / state.scanTotal).round()}%)' : ''}',
               style: ClearspaceTheme.mono(context, size: 12, color: ClearspaceTheme.graphiteSoft)),
+          if (state.scanStage == 'phash')
+            TextButton(
+              onPressed: () => state.skipSimilarStep(),
+              child: Text(s.t('skipStep'), style: ClearspaceTheme.text(context, s.t('skipStep'), color: ClearspaceTheme.tealDeep, weight: FontWeight.w600)),
+            ),
         ]),
       ),
     );

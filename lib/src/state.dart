@@ -88,6 +88,11 @@ class AppState extends ChangeNotifier {
         .setString('history', jsonEncode(history.map((e) => e.toMap()).toList()));
   }
 
+  void skipSimilarStep() {
+    scanner?.cancelSimilar = true;
+    notifyListeners();
+  }
+
   Future<void> runScan() async {
     if (scanning) return;
     scanError = null;

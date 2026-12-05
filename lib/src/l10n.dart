@@ -135,6 +135,7 @@ const Map<String, Map<String, String>> _strings = {
   'retry': {'en': 'Try again', 'ar': 'أعد المحاولة', 'fr': 'Réessayer'},
   'limitedNote': {'en': 'You gave access to selected photos only. Only those will be scanned. For a full scan, allow all photos in system settings.', 'ar': 'منحت الوصول لصور محددة فقط، وسيتم فحصها فقط. للفحص الكامل اسمح بكل الصور من إعدادات النظام.', 'fr': 'Accès limité aux photos choisies : seules celles-ci seront analysées. Pour tout analyser, autorisez toutes les photos dans les réglages.'},
   'analyzingDupes': {'en': 'Looking for duplicates... (other results are ready below)', 'ar': 'جارٍ البحث عن التكرارات... (النتائج الأخرى جاهزة أدناه)', 'fr': 'Recherche de doublons... (les autres résultats sont prêts)'},
+  'skipStep': {'en': 'Stop here and show results', 'ar': 'توقف هنا واعرض النتائج', 'fr': 'Arrêter ici et afficher les résultats'},
   'langAuto': {'en': 'System default', 'ar': 'لغة النظام', 'fr': 'Langue du système'},
   'langEn': {'en': 'English', 'ar': 'الإنجليزية', 'fr': 'Anglais'},
   'langAr': {'en': 'Arabic', 'ar': 'العربية', 'fr': 'Arabe'},

@@ -59,6 +59,31 @@ class MediaStoreService {
   Future<List<MediaItem>> fetchAllMedia({
     void Function(int done, int total)? onProgress,
   }) async {
+    // Fast path: one native MediaStore query returns every size/date/path.
+    try {
+      final rows = await _channel.invokeMethod<List<dynamic>>('listMedia');
+      if (rows != null && rows.isNotEmpty) {
+        final items = rows.map((r) {
+          final m = Map<String, dynamic>.from(r as Map);
+          return MediaItem(
+            id: m['id'] as String,
+            title: '',
+            mimeType: (m['mime'] as String?) ?? '',
+            sizeBytes: (m['size'] as num).toInt(),
+            modifiedMs: (m['mod'] as num).toInt(),
+            createdMs: (m['add'] as num).toInt(),
+            relativePath: (m['rel'] as String?) ?? '',
+            bucket: (m['bucket'] as String?) ?? '',
+            width: (m['w'] as num?)?.toInt() ?? 0,
+            height: (m['h'] as num?)?.toInt() ?? 0,
+            isVideo: (m['video'] as bool?) ?? false,
+          );
+        }).toList();
+        onProgress?.call(items.length, items.length);
+        return items;
+      }
+    } catch (_) {}
+    // Fallback: slower photo_manager listing.
     final paths = await PhotoManager.getAssetPathList(
       type: RequestType.common,
       hasAll: true,
